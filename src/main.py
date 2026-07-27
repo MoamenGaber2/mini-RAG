@@ -1,9 +1,8 @@
 from fastapi import FastAPI
-from dotenv import load_dotenv # Must be before the router
-load_dotenv(".env") # This stores all the values in the .env files in the system
 
-from src import base
+from routes import base, data
 
 app = FastAPI()
 
 app.include_router(base.base_router)
+app.include_router(data.data_router)
