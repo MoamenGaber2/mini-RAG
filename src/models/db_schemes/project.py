@@ -15,4 +15,17 @@ class Project(BaseModel):
 
     class Config:
         arbitrary_types_allowed = True # This is because Pydantic doesn't know how to deal with ObjectId type objects
+
+    @classmethod # Static method in python
+    def get_indexes(cls):
+
+        return [
+            {
+                "key": [
+                    ("project_id", 1) # 1 means ascending
+                ],
+                "name": "project_id_index_1",
+                "unique": True,
+            }
+        ]
         

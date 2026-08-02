@@ -7,6 +7,26 @@ class ProjectModel(BaseDataModel):
         super().__init__(db_client)
         self.collection = self.db_client[DataBaseEnum.COLLECTION_PROJECT_NAME.value]
 
+    # This solves the problem of you needing to call the indexing as you are calling the init because you can't call an async from the init method
+    # This function does both calls the init and also calls the async function
+    @classmethod
+    async def create_instance(cls, db_client:object):
+        instance = cls(db_client) # This calls the init method
+        await instance.init_collection()
+        return instance
+
+    async def init_collection(self):
+        all_collections = await self.db_client.list_collection_names()
+        if DataBaseEnum.COLLECTION_PROJECT_NAME.value not in all_collections:
+            self.collection = self.db_client[DataBaseEnum.COLLECTION_PROJECT_NAME.value]
+            indexes = Project.get_indexes()
+            for index in indexes:
+                await self.collection.create_index(
+                    index["key"],
+                    name = index["name"],
+                    unique = index["unique"]
+                )
+
     async def create_project(self, project: Project): # Add project to the database and return its id
         result = await self.collection.insert_one(project.model_dump(by_alias=True, exclude_unset=True))
         project._id = result.inserted_id
