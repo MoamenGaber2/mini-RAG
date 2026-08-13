@@ -22,7 +22,7 @@ class ProjectModel(BaseDataModel):
             indexes = Project.get_indexes()
             for index in indexes:
                 await self.collection.create_index(
-                    index["key"],
+                    index["key"], # Field and order
                     name = index["name"],
                     unique = index["unique"]
                 )

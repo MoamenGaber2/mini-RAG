@@ -12,7 +12,7 @@ async def start_up_db_client(app: FastAPI):
     app.db_client = app.mongo_conn[settings.MONGODB_DATABASE]
     yield
 
-    app.mongo_conn.close()
+    await app.mongo_conn.close()
 
 app = FastAPI(lifespan=start_up_db_client)
 
