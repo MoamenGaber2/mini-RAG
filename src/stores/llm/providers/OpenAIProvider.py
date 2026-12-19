@@ -1,15 +1,21 @@
-from ..LLMInterface import  LLMInterface
-from openai import OpenAI
-from ..LLMEnum import OpenAIEnum
 import logging
 
-class OpenAIProvider(LLMInterface):
+from openai import OpenAI
 
-    def __init__(self, api_key: str, api_url: str = None, 
-                 default_input_max_characters: int = 1000, 
-                 default_generation_max_output_tokens: int = 1000,
-                 default_generation_temperature: float = 0.1):
-        self.api_key =  api_key
+from ..LLMEnum import OpenAIEnum
+from ..LLMInterface import LLMInterface
+
+
+class OpenAIProvider(LLMInterface):
+    def __init__(
+        self,
+        api_key: str,
+        api_url: str | None = None,
+        default_input_max_characters: int = 1000,
+        default_generation_max_output_tokens: int = 1000,
+        default_generation_temperature: float = 0.1,
+    ):
+        self.api_key = api_key
         self.api_url = api_url
         self.default_input_max_characters = default_input_max_characters
         self.default_generation_max_output_tokens = default_generation_max_output_tokens
@@ -21,7 +27,7 @@ class OpenAIProvider(LLMInterface):
 
         self.client = OpenAI(
             api_key=self.api_key,
-            api_url = self.api_url,
+            base_url=self.api_url,
         )
 
         self.logger = logging.getLogger(__name__)
@@ -34,11 +40,19 @@ class OpenAIProvider(LLMInterface):
         self.embedding_size = embedding_size
 
     def process_text(self, text: str):
-        return text[:self.default_input_max_characters].strip()
-    
-    def generate_text(self, prompt: str, chat_history: list = [], max_output_tokens: int = None, temperature: float = None):
+        return text[: self.default_input_max_characters].strip()
 
-        if not self.client: 
+    def generate_text(
+        self,
+        prompt: str,
+        chat_history: list | None = None,
+        max_output_tokens: int | None = None,
+        temperature: float | None = None,
+    ):
+        if chat_history is None:
+            chat_history = []
+
+        if not self.client:
             self.logger.error("OpenAI client was not set")
             return None
 
@@ -46,48 +60,74 @@ class OpenAIProvider(LLMInterface):
             self.logger.error("Generation model for OpenAI was not set")
             return None
 
-        max_output_tokens = max_output_tokens if max_output_tokens else self.default_generation_max_output_tokens 
-        temperature = temperature if temperature else self.default_generation_temperature
-
-        chat_history.append(
-            self.construct_prompt(prompt=prompt, role= OpenAIEnum.USER.value)
+        max_output_tokens = (
+            max_output_tokens
+            if max_output_tokens is not None
+            else self.default_generation_max_output_tokens
+        )
+        temperature = (
+            temperature
+            if temperature is not None
+            else self.default_generation_temperature
         )
 
-        response = self.client.chat.completions.create(
-            model = self.generation_model_id,
-            messages= chat_history,
-            max_tokens= max_output_tokens,
-            temperature= temperature,
+        # This is done to not make any changes to the original chat_history
+        messages = list(chat_history)
+        messages.append(
+            self.construct_prompt(
+                prompt=prompt,
+                role=OpenAIEnum.USER.value,
+            )
         )
 
-        if not response or not response.choices or len(response.choices) == 0 or not response.choices[0].message:
-            self.logger.error("Error while generating text with OpenAI")
+        try:
+            response = self.client.responses.create(
+                model=self.generation_model_id,
+                input=messages,
+                max_output_tokens=max_output_tokens,
+                temperature=temperature,
+            )
+        except Exception as e:
+            self.logger.exception("Error while generating text with OpenAI: %s", e)
             return None
 
-        return response.choices[0].message["content"]
+        if not response:
+            self.logger.error("Empty response received from OpenAI")
+            return None
 
-    def embed_text(self, text: str, document_type: str = None):
+        output_text = getattr(response, "output_text", None)
+        if not output_text:
+            self.logger.error("No output text returned by OpenAI")
+            return None
 
-        if not self.client: 
+        return output_text
+
+    def embed_text(self, text: str, document_type: str | None = None):
+        if not self.client:
             self.logger.error("OpenAI client was not set")
             return None
+
         if not self.embedding_model_id:
             self.logger.error("Embedding model for OpenAI was not set")
             return None
 
-        response = self.client.embeddings.create(
-            model = self.embedding_model_id,
-            input= text,
-        )
+        try:
+            response = self.client.embeddings.create(
+                model=self.embedding_model_id,
+                input=self.process_text(text),
+            )
+        except Exception as e:
+            self.logger.exception("Error while embedding text with OpenAI: %s", e)
+            return None
 
-        if not response or not response.data or len(response.data) == 0 or not response.data[0].embedding:
+        if not response or not response.data or len(response.data) == 0:
             self.logger.error("Error while embedding text with OpenAI")
             return None
 
         return response.data[0].embedding
 
     def construct_prompt(self, prompt: str, role: str):
-        return{
+        return {
             "role": role,
             "content": self.process_text(prompt),
         }

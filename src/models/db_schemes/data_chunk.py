@@ -1,9 +1,9 @@
-from pydantic import BaseModel, Field
 from bson.objectid import ObjectId
-from typing import Optional
+from pydantic import BaseModel, Field
+
 
 class DataChunk(BaseModel):
-    id: Optional[ObjectId] = Field(None, alias="_id")
+    id: ObjectId | None = Field(None, alias="_id")
     chunk_text: str = Field(..., min_length=1)
     chunk_metadate: dict
     chunk_order: int = Field(..., gt=0)
@@ -11,7 +11,7 @@ class DataChunk(BaseModel):
     chunk_asset_id: ObjectId
 
     class Config:
-            arbitrary_types_allowed = True
+        arbitrary_types_allowed = True
 
     @classmethod
     def get_indexes(cls):
@@ -19,7 +19,7 @@ class DataChunk(BaseModel):
         return [
             {
                 "key": [
-                    ("chunk_project_id", 1) # 1 means ascending
+                    ("chunk_project_id", 1)  # 1 means ascending
                 ],
                 "name": "chunk_project_id_index_1",
                 "unique": False,

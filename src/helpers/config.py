@@ -1,4 +1,5 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings
+
 
 class Settings(BaseSettings):
     APP_NAME: str
@@ -13,21 +14,21 @@ class Settings(BaseSettings):
     GENERATION_BACKEND: str
     EMBEDDING_BACKEND: str
 
-    OPENAI_API_KEY: str = None
-    OPENAI_API_URL: str = None 
-    COHERE_API_KEY: str = None
+    OPENAI_API_KEY: str | None = None
+    OPENAI_API_URL: str | None = None
+    COHERE_API_KEY: str | None = None
 
-    GENERATION_MODEL_ID: str = None
-    EMBEDDING_MODEL_ID: str = None
-    EMBEDDING_MODEL_SIZE: int = None
+    GENERATION_MODEL_ID: str | None = None
+    EMBEDDING_MODEL_ID: str | None = None
+    EMBEDDING_MODEL_SIZE: int | None = None
 
-    INPUT_DEFAULT_MAX_CHARACTERS: int = None
-    GENERATION_DEFAULT_MAX_TOKENS: int = None
-    GENERATION_DEFAULT_TEMPERATURE: float = None
+    INPUT_DEFAULT_MAX_CHARACTERS: int | None = None
+    GENERATION_DEFAULT_MAX_TOKENS: int | None = None
+    GENERATION_DEFAULT_TEMPERATURE: float | None = None
 
     VECTOR_DB_BACKEND: str
-    VECTOR_DP_PATH: str
-    VECTOR_DB_DISTANCE_METHOD: str = None
+    VECTOR_DB_PATH: str
+    VECTOR_DB_DISTANCE_METHOD: str | None = None
 
     class Config:
         env_file = ".env"
